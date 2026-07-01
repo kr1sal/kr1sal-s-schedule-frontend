@@ -38,29 +38,34 @@ jobs:
           files: coverage/lcov.info
           flags: frontend
 
-  build-web:
-    name: Build Web
+  docker:
+    name: Build & Push Docker Image
     runs-on: ubuntu-latest
     needs: analyze-and-test
     if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
 
-      - uses: subosito/flutter-action@v2
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
         with:
-          flutter-version: '3.x'
-          channel: stable
-          cache: true
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Build web (release)
-        run: flutter build web --release
-
-      - name: Upload web artifact
-        uses: actions/upload-artifact@v4
+      - name: Build and push
+        uses: docker/build-push-action@v5
         with:
-          name: web-build-${{ github.sha }}
-          path: build/web/
-          retention-days: 7
+          context: .
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/schedule-frontend:latest
+            ghcr.io/${{ github.repository_owner }}/schedule-frontend:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

@@ -1,0 +1,13 @@
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+android/
+ios/
+linux/
+macos/
+windows/
+.vscode/
+.git/
+coverage/
